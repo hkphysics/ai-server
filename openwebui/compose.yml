@@ -77,7 +77,7 @@ services:
 
   openwebui:
     <<: [*default-restart, *host-gateway]
-    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-slim}
+    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-main}
     volumes:
       - openwebui-data:/app/backend/data
     ports:
