@@ -202,6 +202,14 @@ services:
       PI_MODEL: ${PI_MODEL-openrouter/free}
       PI_SHOW_REASONING: ${PI_SHOW_REASONING-true}
 
+  open-terminal:
+    image: ghcr.io/open-webui/open-terminal
+    container_name: open-terminal
+    volumes:
+      - open-terminal-data:/home/user
+    environment:
+      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-sk-your-secure-key-fob!}
+
 volumes:
   openwebui-data:
   hermes-agent-data:
@@ -210,6 +218,7 @@ volumes:
   openclaw-data:
   jupyter-data:
   openpibot-data:
+  open-terminal-data:
 
 secrets:
   clawhub_api_key:
