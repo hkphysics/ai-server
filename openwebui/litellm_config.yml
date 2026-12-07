@@ -59,10 +59,11 @@ model_list:
       router_settings:
          optional_pre_call_checks:
            - enforce_model_rate_limits # Enables strict rate checks
-  - model_name: "ollama_chat/*"
+  - model_name: "llama_chat/*"
     litellm_params:
-      model: "ollama_chat/*"
-      api_base: "http://ollama:11434"
+      model: "openai/*"
+      api_base: "http://llama:11434/v1"
+      api_key:  "your-secure-key-fob!"
   - model_name: "poe/claude-sonnet-5"
     litellm_params:
       model: "poe/claude-sonnet-5"
