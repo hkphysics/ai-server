@@ -64,6 +64,11 @@ model_list:
       model: "openai/*"
       api_base: "http://llama:11434/v1"
       api_key:  "your-secure-key-fob!"
+  - model_name: "strata/*"
+    litellm_params:
+      model: "openai/*"
+      api_base: "http://strata:11434/v1"
+      api_key:  "your-secure-key-fob!"
   - model_name: "poe/claude-sonnet-5"
     litellm_params:
       model: "poe/claude-sonnet-5"

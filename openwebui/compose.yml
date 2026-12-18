@@ -184,7 +184,7 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       POE_API_KEY: ${POE_API_KEY}
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-your-secure-key-fob!}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-your-secure-key-fob!}
     command: [ "--config", "/app/config.yml", "--port", "4000" ]
 
   openpibot:
@@ -208,7 +208,7 @@ services:
     volumes:
       - open-terminal-data:/home/user
     environment:
-      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-sk-your-secure-key-fob!}
+      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-your-secure-key-fob!}
 
 volumes:
   openwebui-data:
