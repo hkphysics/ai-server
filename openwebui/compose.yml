@@ -220,8 +220,12 @@ services:
     container_name: open-terminal
     volumes:
       - open-terminal-data:/home/user
+      - ${OPEN_TERMINAL_EXTERNAL_DIR-/mnt}:/workspace
+      - openpibot-data:/home/node
+
     environment:
       OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-your-secure-key-fob!}
+      OPEN_TERMINAL_FILE_BROWSER_ROOT: ${OPEN_TERMINAL_FILE_BROWSER_ROOT-/workspace}
 
 volumes:
   openwebui-data:
