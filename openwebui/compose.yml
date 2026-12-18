@@ -114,6 +114,19 @@ services:
     ports:
       - 11434:11434
     pull_policy: always
+  strata:
+    <<: [*default-restart]
+    image: cagataygurturk/docker-ssh-tunnel:latest
+    volumes:
+      - ~/.ssh:/root/ssh:ro
+    environment:
+      LOCAL_PORT: 11434
+      REMOTE_HOST: localhost
+      REMOTE_PORT: ${STRATA_PORT:-11434}
+      TUNNEL_HOST: ${STRATA_HOST}
+    ports:
+      - 11600:11434
+    pull_policy: always
 
   hermes-agent:
     <<: [*default-restart, *host-gateway]
