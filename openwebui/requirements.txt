@@ -25,7 +25,6 @@ jupyterlab-latex
 jupyterlab-spreadsheet-editor
 jupyter-archive
 jupytext
-oauthenticator
 isort
 black
 mystmd
@@ -55,11 +54,8 @@ jupyterlab-lsp
 python-lsp-server[all]
 jupyter-server-documents
 icecream
-bash_kernel
 jupyter_ai_acp_client
-zsh_jupyter_kernel
 jupyterlab_commands_toolkit
-jupyterlab-ai-commands
 stellars_jupyterlab_extensions
 python-docx
 python-pptx

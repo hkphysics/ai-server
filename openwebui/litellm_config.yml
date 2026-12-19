@@ -26,7 +26,7 @@ model_list:
       api_base: "https://openrouter.ai/api/v1"
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
-      router_settings:
+      router_settings: &openrouter_router_settings
          optional_pre_call_checks:
            - enforce_model_rate_limits # Enables strict rate checks
   - model_name: "openrouter/cohere/north-mini-code:free"
@@ -36,9 +36,7 @@ model_list:
       api_base: "https://openrouter.ai/api/v1"
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
-      router_settings:
-         optional_pre_call_checks:
-           - enforce_model_rate_limits # Enables strict rate checks
+      router_settings: *openrouter_router_settings
   - model_name: "openrouter/openai/gpt-oss-120b:free"
     litellm_params:
       model: "openrouter/openai/gpt-oss-120b:free"
@@ -46,9 +44,7 @@ model_list:
       api_base: "https://openrouter.ai/api/v1"
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
-      router_settings:
-         optional_pre_call_checks:
-           - enforce_model_rate_limits # Enables strict rate checks
+      router_settings: *openrouter_router_settings
   - model_name: "openrouter/qwen/qwen3-next-80b-a3b-instruct:free"
     litellm_params:
       model: "openrouter/qwen/qwen3-next-80b-a3b-instruct:free"
@@ -56,9 +52,7 @@ model_list:
       api_base: "https://openrouter.ai/api/v1"
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
-      router_settings:
-         optional_pre_call_checks:
-           - enforce_model_rate_limits # Enables strict rate checks
+      router_settings: *openrouter_router_settings
   - model_name: "llama_chat/*"
     litellm_params:
       model: "openai/*"

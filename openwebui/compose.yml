@@ -17,6 +17,13 @@ x-extra-hosts:
   extra_hosts:
     - host.docker.internal:host-gateway
 
+x-ssh-tunnel:
+  &ssh-tunnel
+  image: cagataygurturk/docker-ssh-tunnel:latest
+  pull_policy: always
+  volumes:
+    - ~/.ssh:/root/ssh:ro
+
 services:
   traefik:
     image: traefik:latest
@@ -102,10 +109,7 @@ services:
       - "traefik.http.routers.ai.tls=true"
       - "traefik.http.routers.ai.tls.certresolver=myresolver"
   llama:
-    <<: [*default-restart]
-    image: cagataygurturk/docker-ssh-tunnel:latest
-    volumes:
-      - ~/.ssh:/root/ssh:ro
+    <<: [*default-restart, *ssh-tunnel]
     environment:
       LOCAL_PORT: 11434
       REMOTE_HOST: localhost
@@ -113,12 +117,8 @@ services:
       TUNNEL_HOST: ${LLAMA_HOST}
     ports:
       - 11434:11434
-    pull_policy: always
   strata:
-    <<: [*default-restart]
-    image: cagataygurturk/docker-ssh-tunnel:latest
-    volumes:
-      - ~/.ssh:/root/ssh:ro
+    <<: [*default-restart, *ssh-tunnel]
     environment:
       LOCAL_PORT: 11434
       REMOTE_HOST: localhost
@@ -126,7 +126,6 @@ services:
       TUNNEL_HOST: ${STRATA_HOST}
     ports:
       - 11600:11434
-    pull_policy: always
 
   hermes-agent:
     <<: [*default-restart, *host-gateway]
