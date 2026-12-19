@@ -49,6 +49,9 @@ services:
     command:
       - "--entrypoints.web.aliasheadersstrategy=delete" # Add for HTTP
       - "--entrypoints.websecure.aliasheadersstrategy=delete" # Add for HTTPS
+      # Traefik does not expand ${VAR} inside traefik.yml, so the ACME email
+      # is passed as a CLI flag instead (compose interpolates it from .env).
+      - "--certificatesresolvers.myresolver.acme.email=${TRAEFIK_EMAIL}"
   jupyter:
     <<: [*default-restart, *host-gateway]
     build:
@@ -69,11 +72,11 @@ services:
       ALLOWED_USERS: ${ALLOWED_USERS}
       LITELLM_BASE_URL: ${LITELLM_BASE_URL:-http://litellm:4000/}
       HERMES_AGENT_BASE_URL: ${HERMES_AGENT_BASE_URL:-http://hermes-agent:8642/v1}
-      HERMES_AGENT_API_KEY: ${HERMES_AGENT_API_KEY:-your-secure-key-fob!}
+      HERMES_AGENT_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPENCLAW_BASE_URL: ${OPENCLAW_BASE_URL:-http://openclaw:18789/v1}
-      OPENCLAW_API_KEY: ${OPENCLAW_API_KEY:-your-secure-key-fob!}
+      OPENCLAW_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPENPIBOT_BASE_URL: ${OPENPIBOT_BASE_URL:-http://openpibot:11435/v1}
-      OPENPIBOT_API_KEY: ${OPENPIBOT_API_KEY:-your-secure-key-fob!}
+      OPENPIBOT_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPENID_PROVIDER_URL: ${OPENID_PROVIDER_URL}
     labels:
       - "traefik.enable=true"
@@ -140,7 +143,7 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       API_SERVER_ENABLED: true
-      API_SERVER_KEY: your-secure-key-fob!
+      API_SERVER_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       API_SERVER_HOST: 0.0.0.0
       SEARXNG_URL: http://searxng-core:8080
     command: ["gateway"]
@@ -196,7 +199,8 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       POE_API_KEY: ${POE_API_KEY}
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-your-secure-key-fob!}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
+      LITELLM_MASTER_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
     command: [ "--config", "/app/config.yml", "--port", "4000" ]
 
   openpibot:
@@ -223,7 +227,7 @@ services:
       - openpibot-data:/home/node
 
     environment:
-      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-your-secure-key-fob!}
+      OPEN_TERMINAL_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPEN_TERMINAL_FILE_BROWSER_ROOT: ${OPEN_TERMINAL_FILE_BROWSER_ROOT-/workspace}
 
 volumes:
@@ -239,3 +243,5 @@ volumes:
 secrets:
   clawhub_api_key:
     environment: "CLAWHUB_API_KEY"
+  internal_api_key:
+    environment: "INTERNAL_API_KEY"

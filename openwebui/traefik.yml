@@ -28,7 +28,8 @@ providers:
 certificatesResolvers:
   myresolver:
     acme:
-      email: "${TRAEFIK_EMAIL}"
+      # email is supplied via --certificatesresolvers.myresolver.acme.email
+      # in compose.yml (Traefik does not interpolate env vars in this file).
       storage: "/letsencrypt/acme.json"
       httpChallenge:
         entryPoint: web

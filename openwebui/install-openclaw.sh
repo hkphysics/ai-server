@@ -25,7 +25,7 @@ openclaw config set --batch-json '[
 {"path": "gateway.http.endpoints.chatCompletions.enabled", "value": true},
 {"path": "gateway.http.endpoints.responses.enabled", "value": true},
 {"path": "gateway.auth.mode", "value": "token"},
-{"path": "gateway.auth.token", "value": "your-secure-key-fob!"},
+{"path": "gateway.auth.token", "value": "${INTERNAL_API_KEY:-your-secure-key-fob!}"},
 {"path": "tools.web.search.provider", "value": "searxng"},
 {"path": "models.mode", "value": "merge"},
 {"path": "browser.enabled", "value": true},

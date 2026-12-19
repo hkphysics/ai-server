@@ -23,6 +23,8 @@ COPY --from=homebrew --chown=node:node /home/linuxbrew/.linuxbrew /home/linuxbre
 COPY --chmod=775 --chown=node:node install-openclaw.sh install-common.sh  /home/node
 
 RUN --mount=type=secret,id=clawhub_api_key,uid=1000 \
+    --mount=type=secret,id=internal_api_key,uid=1000 \
     --mount=type=cache,target=/home/node/.cache,uid=1000,sharing=locked \
     CLAWHUB_API_KEY=$(cat /run/secrets/clawhub_api_key) \
+    INTERNAL_API_KEY=$(cat /run/secrets/internal_api_key 2>/dev/null || true) \
     /home/node/install-openclaw.sh
