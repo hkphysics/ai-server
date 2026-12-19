@@ -1,0 +1,9 @@
+ARG BASE_IMAGE=alpine:latest
+FROM $BASE_IMAGE
+
+RUN apk add --no-cache openssh-client autossh
+
+COPY scripts/ssh-tunnel.sh /usr/local/bin/ssh-tunnel.sh
+RUN chmod +x /usr/local/bin/ssh-tunnel.sh
+
+ENTRYPOINT ["/usr/local/bin/ssh-tunnel.sh"]
