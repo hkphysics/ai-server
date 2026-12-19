@@ -45,23 +45,18 @@ model_list:
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
       router_settings: *openrouter_router_settings
-  - model_name: "openrouter/qwen/qwen3-next-80b-a3b-instruct:free"
+  - model_name: "llama_cpp/*"
     litellm_params:
-      model: "openrouter/qwen/qwen3-next-80b-a3b-instruct:free"
-      api_key: "os.environ/OPENROUTER_API_KEY"
-      api_base: "https://openrouter.ai/api/v1"
-      rpm: 18 # Limit to 18 requests per minute (20 is the max)
-      tpm: 30000
-      router_settings: *openrouter_router_settings
-  - model_name: "llama_chat/*"
-    litellm_params:
-      model: "openai/*"
-      api_base: "http://llama:11434/v1"
+      # hosted_vllm for path-safe api_base handling (see magnitude/* note below)
+      model: "hosted_vllm/*"
+      api_base: "http://ssh-tunnel:11434/v1"
       api_key: "os.environ/INTERNAL_API_KEY"
-  - model_name: "strata/*"
+  - model_name: "magnitude/*"
     litellm_params:
-      model: "openai/*"
-      api_base: "http://strata:11434/v1"
+      # hosted_vllm (not openai) because litellm's openai/* wildcard discovery
+      # strips the api_base path (/inference/v1 -> /v1/models) and gets HTML back
+      model: "hosted_vllm/*"
+      api_base: "http://ssh-tunnel:10100/inference/v1"
       api_key: "os.environ/INTERNAL_API_KEY"
   - model_name: "poe/claude-sonnet-5"
     litellm_params:

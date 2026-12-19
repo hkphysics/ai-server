@@ -17,13 +17,6 @@ x-extra-hosts:
   extra_hosts:
     - host.docker.internal:host-gateway
 
-x-ssh-tunnel:
-  &ssh-tunnel
-  image: cagataygurturk/docker-ssh-tunnel:latest
-  pull_policy: always
-  volumes:
-    - ~/.ssh:/root/ssh:ro
-
 services:
   traefik:
     image: traefik:latest
@@ -111,24 +104,24 @@ services:
       - "traefik.http.routers.ai.entrypoints=websecure"
       - "traefik.http.routers.ai.tls=true"
       - "traefik.http.routers.ai.tls.certresolver=myresolver"
-  llama:
-    <<: [*default-restart, *ssh-tunnel]
+  # One SSH tunnel carrying the remote endpoints over a single
+  # connection (autossh reconnects automatically):
+  #   local 11434 -> remote LLAMA_PORT      (llama_cpp/* in LiteLLM)
+  #   local 10100 -> remote MAGNITUDE_PORT  (magnitude/* in LiteLLM)
+  ssh-tunnel:
+    <<: *default-restart
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ssh-tunnel
+      pull: true
     environment:
-      LOCAL_PORT: 11434
-      REMOTE_HOST: localhost
-      REMOTE_PORT: ${LLAMA_PORT:-11434}
-      TUNNEL_HOST: ${LLAMA_HOST}
+      TUNNEL_HOST: ${SSH_TUNNEL_HOST:-${LLAMA_HOST}}
+      FORWARDS: 11434:localhost:${LLAMA_PORT:-11434},10100:localhost:${MAGNITUDE_PORT:-10100}
     ports:
-      - 11434:11434
-  strata:
-    <<: [*default-restart, *ssh-tunnel]
-    environment:
-      LOCAL_PORT: 11434
-      REMOTE_HOST: localhost
-      REMOTE_PORT: ${STRATA_PORT:-11434}
-      TUNNEL_HOST: ${STRATA_HOST}
-    ports:
-      - 11600:11434
+      - "11434:11434"
+      - "10100:10100"
+    volumes:
+      - ~/.ssh:/root/ssh:ro
 
   hermes-agent:
     <<: [*default-restart, *host-gateway]
