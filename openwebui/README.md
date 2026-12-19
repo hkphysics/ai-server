@@ -2,6 +2,8 @@
 
 A comprehensive Docker Compose stack for running AI services including OpenWebUI, JupyterHub, OpenClaw, Hermes Agent, OpenPiBot, and supporting infrastructure.
 
+This stack lives in the [hkphysics/ai-server](https://github.com/hkphysics/ai-server) repository and is designed to connect with [hkphysics/ai-backend](https://github.com/hkphysics/ai-backend), which provides the backend services it pairs with.
+
 ## Architecture Overview
 
 ```
@@ -26,11 +28,11 @@ A comprehensive Docker Compose stack for running AI services including OpenWebUI
                         │                  │
         ┌───────────────┼──────────────────┘
         ▼               ▼
-  ┌──────────┐    ┌──────────┐    ┌──────────┐
-  │  Llama   │    │ Strata   │    │OpenPiBot │
-  │ :11434   │    │ :11600   │    │ :11435   │
-  │ (SSH)    │    │ (SSH)    │    │          │
-  └──────────┘    └──────────┘    └──────────┘
+  ┌──────────────────┐    ┌──────────┐
+  │   SSH Tunnel     │    │OpenPiBot │
+  │ 11434 (Llama)    │    │ :11435   │
+  │ 10100 (Magnitude) │    │          │
+  └──────────────────┘    └──────────┘
 ```
 
 ## Services
@@ -47,8 +49,7 @@ A comprehensive Docker Compose stack for running AI services including OpenWebUI
 | **LiteLLM** | 4000 | Unified model gateway (OpenRouter, Poe, local Ollama, etc.) |
 | **SearXNG** | — | Privacy-respecting metasearch engine (internal) |
 | **Valkey** | — | Redis-compatible cache for SearXNG (internal) |
-| **Llama** | 11434 | SSH tunnel to remote Ollama instance |
-| **Strata** | 11600 | SSH tunnel to second remote Ollama instance |
+| **SSH Tunnel** | 11434, 10100 | Single SSH tunnel to remote endpoints (Llama :11434, Magnitude :10100) |
 
 ## Quick Start
 
@@ -73,8 +74,9 @@ Optional variables (see `env.example` for full list):
 - `OPENCLAW_TAG` — OpenClaw image tag (default: `slim`)
 - `SEARXNG_VERSION` — SearXNG image tag
 - `WEBUI_DOCKER_TAG` — OpenWebUI image tag
-- `LLAMA_HOST` / `LLAMA_PORT` — Remote Ollama for Llama tunnel
-- `STRATA_HOST` / `STRATA_PORT` — Remote Ollama for Strata tunnel
+- `LLAMA_HOST` / `LLAMA_PORT` — SSH endpoint and remote Llama port (`llama_cpp/*`)
+- `MAGNITUDE_PORT` — Remote Magnitude port over the same tunnel (`magnitude/*`)
+- `SSH_TUNNEL_HOST` — Optional SSH endpoint override (defaults to `LLAMA_HOST`)
 
 ### 2. Start Core Stack
 
@@ -86,32 +88,29 @@ make up
 docker compose up -d
 ```
 
-This starts: Traefik, OpenWebUI, JupyterHub, LiteLLM, SearXNG, Valkey, OpenClaw, Hermes Agent, OpenPiBot, Open Terminal, and SSH tunnels.
+This starts: Traefik, OpenWebUI, JupyterHub, LiteLLM, SearXNG, Valkey, OpenClaw, Hermes Agent, OpenPiBot, Open Terminal, and the SSH tunnel.
 
-### 3. Enable Optional Profiles
+### 3. Optional Services
 
-Services are gated by Docker Compose profiles. Enable with `--profile` or set `COMPOSE_PROFILES` in `.env`:
+Only Traefik is gated by a Docker Compose profile; it is enabled by default
+via `COMPOSE_PROFILES=traefik` in `.env`. To let another proxy own 80/443,
+set `COMPOSE_PROFILES=` instead. Every other service (JupyterHub, OpenClaw,
+OpenPiBot, Open Terminal, SSH tunnel) starts with the core stack.
+
+Target individual services with the wildcard make targets (`make <verb>.<service>`):
 
 ```bash
-# Traefik (HTTPS proxy) - enabled by default via COMPOSE_PROFILES=traefik
-make traefik:up
-
-# JupyterHub
-make jupyter:up
-
-# OpenClaw
-make openclaw:up
-
-# OpenPiBot
-make openpibot:up
-
-# Open Terminal
-make terminal:up
+make up.traefik        # Start Traefik
+make up.jupyter        # Start JupyterHub
+make up.openclaw       # Start OpenClaw
+make up.openpibot      # Start OpenPiBot
+make up.open-terminal  # Start Open Terminal
 ```
 
 ## Management Commands
 
-The project includes a `Makefile` and `package.json` with convenient commands:
+The project includes a `Makefile` with convenient commands. Per-service
+targets use a dot separator: `make <verb>.<service>`:
 
 ```bash
 # Core
@@ -119,35 +118,31 @@ make up              # Start all services
 make down            # Stop all services
 make restart         # Restart all services
 make logs            # Follow logs
-make logs:tail       # Follow last 100 lines
+make logs.tail       # Follow last 100 lines
 make ps              # List containers
 make health          # Show health status
 make pull            # Pull latest images
-make build           # Build images
-make up:build        # Build and start
+make build           # Build images (follow with `make up`)
+make build.nocache   # Build with no cache
 
-# Profiles
-make traefik:up      # Start Traefik
-make jupyter:up      # Start JupyterHub
-make openclaw:up     # Start OpenClaw
-make openpibot:up    # Start OpenPiBot
-make terminal:up     # Start Open Terminal
+# Per-service (wildcard = compose service name)
+make up.openclaw     # Start OpenClaw
+make logs.openclaw   # Follow OpenClaw logs
+make exec.openclaw   # Shell into OpenClaw
+make build.openclaw  # Rebuild OpenClaw
 
-# Debugging
-make exec:openclaw   # Shell into OpenClaw
-make exec:jupyter    # Shell into JupyterHub
-make exec:openpibot  # Shell into OpenPiBot
-make exec:terminal   # Shell into Open Terminal
+# Maintenance
 make config          # Show resolved compose config
 make env             # Show environment variables
-
-# Cleanup
-make down:volumes    # Stop and remove volumes
-make down:remove-orphans  # Remove orphaned containers
+make df              # Docker disk usage
 make prune           # Prune Docker system
+make prune.build     # Prune build cache
 ```
 
-Equivalent `npm` scripts available: `npm run up`, `npm run logs`, etc.
+Service names: `traefik`, `jupyter`, `openwebui`, `openclaw`, `hermes-agent`,
+`searxng-core`, `searxng-valkey`, `litellm`, `ssh-tunnel`, `openpibot`,
+`open-terminal`. The Makefile has no volume targets; remove volumes with
+`docker compose down -v` when needed.
 
 ## Configuration Details
 
@@ -180,8 +175,9 @@ Model gateway with configured models in `config/litellm_config.yml`:
 - **hermes-agent** → Hermes Agent gateway
 - **openrouter/free** — OpenRouter free tier
 - **openrouter/auto** — OpenRouter auto router
-- **llama_chat/** — Remote Llama via SSH tunnel
-- **strata/** — Remote Strata via SSH tunnel
+- Rate-limited OpenRouter pool models (`laguna-m.1:free`, `north-mini-code:free`, `gpt-oss-120b:free`, `qwen3-next-80b-a3b-instruct:free`)
+- **llama_cpp/** — Remote Llama via SSH tunnel (local :11434)
+- **magnitude/** — Remote Magnitude via SSH tunnel (local :10100)
 - **poe/claude-sonnet-5**, **poe/grok-4.5** — Poe models
 
 ### OpenClaw
@@ -195,7 +191,7 @@ Pre-configured with:
 
 Initialize config:
 ```bash
-make openclaw:up
+make up.openclaw
 docker compose run -ti --rm --remove-orphans openclaw openclaw configure
 ```
 
@@ -221,13 +217,18 @@ Persistent data stored in Docker volumes:
 - `openpibot-data` — OpenPiBot data
 - `open-terminal-data` — Open Terminal user data
 
-## SSH Tunnels
+## SSH Tunnel
 
-The stack includes SSH tunnels for remote Ollama instances:
-- **Llama** — Connects to `${LLAMA_HOST}:${LLAMA_PORT}` (default 11434), exposed locally on port 11434
-- **Strata** — Connects to `${STRATA_HOST}:${STRATA_PORT}` (default 11434), exposed locally on port 11600
+A single `ssh-tunnel` service carries the remote endpoints over one
+SSH connection (autossh keeps it alive and retries on failure):
+- **Llama** — `LLAMA_PORT` on the tunnel host, exposed locally on port 11434 (`llama_cpp/*` in LiteLLM)
+- **Magnitude** — `MAGNITUDE_PORT` on the same tunnel host, exposed locally on port 10100 (`magnitude/*` in LiteLLM)
 
-Requires SSH key authentication to remote hosts (keys mounted from `~/.ssh`).
+The tunnel host is `SSH_TUNNEL_HOST` (defaults to `LLAMA_HOST`); both remote
+services must be reachable from that host at `localhost`. Forward specs live
+in the `FORWARDS` env var (`localport:targethost:targetport` pairs).
+
+Requires SSH key authentication to the remote host (keys mounted from `~/.ssh`).
 
 ## Development
 
@@ -240,7 +241,7 @@ docker compose build hermes-agent
 docker compose build jupyter
 
 # Rebuild all with no cache
-make build:no-cache
+make build.nocache
 ```
 
 ### Adding OpenClaw Skills
@@ -277,16 +278,17 @@ Then `make pull && make up`.
 - Check `CLAWHUB_API_KEY` is valid
 - Build logs: `docker compose logs openclaw`
 
-### SSH tunnels not connecting
-- Verify SSH keys in `~/.ssh` have access to `${LLAMA_HOST}` / `${STRATA_HOST}`
-- Check `LLAMA_HOST`, `LLAMA_PORT`, `STRATA_HOST`, `STRATA_PORT` in `.env`
+### SSH tunnel not connecting
+- Verify SSH keys in `~/.ssh` have access to `${LLAMA_HOST}` (or `SSH_TUNNEL_HOST`)
+- Check `LLAMA_HOST`, `LLAMA_PORT`, `MAGNITUDE_PORT` in `.env`
+- Logs: `docker compose logs ssh-tunnel`
 
 ### View logs
 ```bash
 make logs              # All services
-make traefik:logs      # Traefik only
-make jupyter:logs      # JupyterHub only
-make openclaw:logs     # OpenClaw only
+make logs.traefik      # Traefik only
+make logs.jupyter      # JupyterHub only
+make logs.openclaw     # OpenClaw only
 ```
 
 ## File Structure
@@ -297,26 +299,28 @@ make openclaw:logs     # OpenClaw only
 ├── .env                     # Environment variables (gitignored)
 ├── env.example              # Template for .env
 ├── Makefile                 # Management commands
-├── package.json             # npm scripts (alternative to Make)
 ├── docker/
-│   ├── Dockerfile.jupyter    # JupyterHub image
-│   ├── Dockerfile.hermes     # Hermes Agent image
-│   └── Dockerfile.openclaw   # OpenClaw image
+│   ├── Dockerfile.jupyter      # JupyterHub image
+│   ├── Dockerfile.hermes       # Hermes Agent image
+│   ├── Dockerfile.openclaw     # OpenClaw image
+│   └── Dockerfile.ssh-tunnel   # Multi-port SSH tunnel image
 ├── scripts/
 │   ├── install-common.sh    # Shared install functions
 │   ├── install-hermes.sh    # Hermes post-install
 │   ├── install-openclaw.sh  # OpenClaw post-install
-│   └── nodesource.sh        # Node.js setup
+│   ├── jupyterhub-add-user  # Add a JupyterHub user
+│   ├── nodesource.sh        # Node.js setup
+│   └── ssh-tunnel.sh        # Tunnel entrypoint (autossh + FORWARDS)
 ├── config/
 │   ├── jupyterhub_config.py # JupyterHub configuration
+│   ├── jupyterhub-admin     # sudoers rule for the jupyterhub-admin group
 │   ├── litellm_config.yml   # LiteLLM model definitions
+│   ├── requirements.txt     # Python deps for Jupyter
 │   ├── traefik.yml          # Traefik static config
 │   └── searxng-settings.yml # SearXNG settings
 ├── docs/
 │   └── mcp_proxy_design.md  # MCP proxy architecture doc
-├── requirements.txt         # Python deps for Jupyter
 ├── CHANGELOG.md             # Build optimization history
-├── LICENSE                  # Internal project — HK Physics.
 └── letsencrypt/             # ACME certificates (auto-created)
 ```
 
