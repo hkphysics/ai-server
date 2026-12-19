@@ -1,6 +1,11 @@
 SHELL := /bin/bash
 
-.PHONY: up down logs logs.tail restart ps pull build build.nocache up.build down.volumes down.remove.orphans prune prune.build df df.verbose exec.openclaw exec.jupyter exec.openpibot exec.terminal health top config env traefik.up traefik.down traefik.logs jupyter.up jupyter.down jupyter.logs openclaw.up openclaw.down openclaw.logs openpibot.up openpibot.down openpibot.logs terminal.up terminal.down terminal.logs
+# Whole-stack targets
+.PHONY: up down logs logs.tail restart ps pull build build.nocache \
+        prune prune.build df df.verbose health top config env
+
+# Per-service targets — wildcard is the compose service name
+.PHONY: up.% down.% logs.% tail.% restart.% build.% pull.% exec.%
 
 # --- Core ---
 up:
@@ -30,20 +35,32 @@ build:
 build.nocache:
 	docker compose build --no-cache
 
-# Build a single service: make build.openclaw
+# --- Per-service (wildcard = service name, e.g. make up.openclaw) ---
+up.%:
+	docker compose up -d $*
+
+down.%:
+	docker compose down $*
+
+logs.%:
+	docker compose logs -f $*
+
+tail.%:
+	docker compose logs --tail=100 -f $*
+
+restart.%:
+	docker compose restart $*
+
 build.%:
 	docker compose build $*
 
-up.build:
-	@echo "Building first..."
-	docker compose build
+pull.%:
+	docker compose pull $*
 
-down.volumes:
-	docker compose down -v
+exec.%:
+	docker compose exec $* bash
 
-down.remove.orphans:
-	docker compose down --remove-orphans
-
+# --- Maintenance ---
 prune:
 	docker system prune -f
 
@@ -56,18 +73,6 @@ df:
 df.verbose:
 	docker system df -a
 
-exec.openclaw:
-	docker compose exec openclaw bash
-
-exec.jupyter:
-	docker compose exec jupyter bash
-
-exec.openpibot:
-	docker compose exec openpibot bash
-
-exec.terminal:
-	docker compose exec terminal bash
-
 health:
 	docker compose ps --format 'table {{.Name}}\t{{.Status}}\t{{.Health}}'
 
@@ -79,53 +84,3 @@ config:
 
 env:
 	docker compose config --env-file .env
-
-# --- Traefik ---
-traefik.up:
-	docker compose --profile traefik up -d
-
-traefik.down:
-	docker compose --profile traefik down
-
-traefik.logs:
-	docker compose --profile traefik logs -f traefik
-
-# --- Jupyter ---
-jupyter.up:
-	docker compose --profile jupyter up -d
-
-jupyter.down:
-	docker compose --profile jupyter down
-
-jupyter.logs:
-	docker compose --profile jupyter logs -f jupyter
-
-# --- Openclaw ---
-openclaw.up:
-	docker compose --profile openclaw up -d
-
-openclaw.down:
-	docker compose --profile openclaw down
-
-openclaw.logs:
-	docker compose --profile openclaw logs -f openclaw
-
-# --- Openpibot ---
-openpibot.up:
-	docker compose --profile openpibot up -d
-
-openpibot.down:
-	docker compose --profile openpibot down
-
-openpibot.logs:
-	docker compose --profile openpibot logs -f openpibot
-
-# --- Terminal ---
-terminal.up:
-	docker compose --profile terminal up -d
-
-terminal.down:
-	docker compose --profile terminal down
-
-terminal.logs:
-	docker compose --profile terminal logs -f terminal
