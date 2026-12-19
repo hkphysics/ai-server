@@ -3,6 +3,23 @@
 !.env.example
 *~
 
-# Exclude data directory
+# Node modules and cache
+node_modules/**
+package-lock.json
+package.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Jupyter outputs
+.ipynb_checkpoints/
+.myst/
+.myst_cache/
+
+# Data directories
 openclaw-data/
 letsencrypt/

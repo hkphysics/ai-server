@@ -38,7 +38,7 @@ build/
 .gitignore
 .gitignore~
 compose.yml
-searxng-settings.yml
+config/searxng-settings.yml
 
 # IDE and editor files
 .idea/

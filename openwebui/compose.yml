@@ -42,7 +42,7 @@ services:
       # Volume to persist Let's Encrypt certificates
       - ./letsencrypt:/letsencrypt
       # Mount the static traefik.yml configuration file
-      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./config/traefik.yml:/etc/traefik/traefik.yml:ro
     labels:
       # Securely route Traefik Dashboard over HTTPS
       - "traefik.enable=true"
@@ -55,14 +55,14 @@ services:
   jupyter:
     <<: [*default-restart, *host-gateway]
     build:
-      dockerfile: Dockerfile.jupyter
+      dockerfile: docker/Dockerfile.jupyter
       pull: true
     ports:
       - 3002:8000
     volumes:
       - jupyter-data:/home
       - ${EXTERNAL_DIR-/mnt}:/mnt
-      - ./jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py
+      - ./config/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py
     environment:
       JUPYTERHUB_AUTHENTICATOR_CLASS: ${JUPYTERHUB_AUTHENTICATOR_CLASS}
       OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
@@ -134,7 +134,7 @@ services:
     <<: [*default-restart, *host-gateway]
     build:
       context: .
-      dockerfile: Dockerfile.hermes
+      dockerfile: docker/Dockerfile.hermes
       pull: true
     volumes:
       - hermes-agent-data:/opt/data
@@ -152,7 +152,7 @@ services:
     <<: [*default-restart, *host-gateway]
     build:
       context: .
-      dockerfile: Dockerfile.openclaw
+      dockerfile: docker/Dockerfile.openclaw
       pull: true
       secrets:
         - clawhub_api_key
@@ -179,7 +179,7 @@ services:
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
     env_file: ./.env
     volumes:
-      - ./searxng-settings.yml/:/etc/searxng/settings.yml:ro
+      - ./config/searxng-settings.yml/:/etc/searxng/settings.yml:ro
       - core-data:/var/cache/searxng/
 
   searxng-valkey:
@@ -195,7 +195,7 @@ services:
     ports:
       - "4000:4000"
     volumes:
-      - ./litellm_config.yml:/app/config.yml
+      - ./config/litellm_config.yml:/app/config.yml
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       POE_API_KEY: ${POE_API_KEY}

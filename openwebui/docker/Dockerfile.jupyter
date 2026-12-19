@@ -6,7 +6,7 @@ USER root
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 
-COPY nodesource.sh requirements.txt .
+COPY scripts/nodesource.sh config/requirements.txt .
 
 RUN --mount=type=tmpfs,destination=/tmp \
     --mount=type=tmpfs,destination=/var/tmp \
@@ -57,9 +57,9 @@ COPY --from=ghcr.io/typst/typst:latest /bin/typst /usr/bin/typst
 
 WORKDIR /srv/jupyterhub
 
-COPY jupyterhub_config.py .
-COPY --chmod=775 jupyterhub-add-user /usr/sbin
-COPY --chmod=744 jupyterhub-admin /etc/sudoers.d
+COPY config/jupyterhub_config.py .
+COPY --chmod=775 scripts/jupyterhub-add-user /usr/sbin
+COPY --chmod=744 config/jupyterhub-admin /etc/sudoers.d
 
 RUN ln -s /mnt/shared /etc/skel/shared
 
