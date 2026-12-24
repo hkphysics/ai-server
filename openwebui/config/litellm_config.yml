@@ -45,18 +45,11 @@ model_list:
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
       router_settings: *openrouter_router_settings
-  - model_name: "llama_cpp/*"
+  - model_name: "*"
     litellm_params:
       # hosted_vllm for path-safe api_base handling (see magnitude/* note below)
-      model: "hosted_vllm/*"
-      api_base: "http://ssh-tunnel:11434/v1"
-      api_key: "os.environ/INTERNAL_API_KEY"
-  - model_name: "magnitude/*"
-    litellm_params:
-      # hosted_vllm (not openai) because litellm's openai/* wildcard discovery
-      # strips the api_base path (/inference/v1 -> /v1/models) and gets HTML back
-      model: "hosted_vllm/*"
-      api_base: "http://ssh-tunnel:10100/inference/v1"
+      model: "litellm_proxy/*"
+      api_base: "http://ssh-tunnel:4000/v1"
       api_key: "os.environ/INTERNAL_API_KEY"
   - model_name: "poe/claude-sonnet-5"
     litellm_params:
@@ -74,3 +67,4 @@ model_list:
 litellm_settings:
   check_provider_endpoint: true
   cancel_on_disconnect: true
+  master_key: "os.environ/LITELLM_MASTER_KEY"

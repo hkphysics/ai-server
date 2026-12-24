@@ -116,7 +116,7 @@ services:
       pull: true
     environment:
       TUNNEL_HOST: ${SSH_TUNNEL_HOST:-${LLAMA_HOST}}
-      FORWARDS: 11434:localhost:${LLAMA_PORT:-11434},10100:localhost:${MAGNITUDE_PORT:-10100}
+      FORWARDS: 11434:localhost:${LLAMA_PORT:-11434},10100:localhost:${MAGNITUDE_PORT:-10100},4000:localhost:${LITELLM_PORT:-4000}
     ports:
       - "11434:11434"
       - "10100:10100"
