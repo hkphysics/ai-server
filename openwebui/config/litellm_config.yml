@@ -45,10 +45,16 @@ model_list:
       rpm: 18 # Limit to 18 requests per minute (20 is the max)
       tpm: 30000
       router_settings: *openrouter_router_settings
-  - model_name: "*"
+  - model_name: "llama_cpp/*"
     litellm_params:
       # hosted_vllm for path-safe api_base handling (see magnitude/* note below)
-      model: "litellm_proxy/*"
+      model: "litellm_proxy/llama_cpp/*"
+      api_base: "http://ssh-tunnel:4000/v1"
+      api_key: "os.environ/INTERNAL_API_KEY"
+  - model_name: "magnitude/*"
+    litellm_params:
+      # hosted_vllm for path-safe api_base handling (see magnitude/* note below)
+      model: "litellm_proxy/magnitude/*"
       api_base: "http://ssh-tunnel:4000/v1"
       api_key: "os.environ/INTERNAL_API_KEY"
   - model_name: "poe/claude-sonnet-5"
