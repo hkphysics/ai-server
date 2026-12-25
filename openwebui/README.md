@@ -1,6 +1,6 @@
 # AI Server Stack
 
-A comprehensive Docker Compose stack for running AI services including OpenWebUI, JupyterHub, OpenClaw, Hermes Agent, OpenPiBot, and supporting infrastructure.
+A comprehensive Docker Compose stack for running AI services including OpenWebUI, JupyterHub, Hermes Agent, OpenPiBot, and supporting infrastructure.
 
 This stack lives in the [hkphysics/ai-server](https://github.com/hkphysics/ai-server) repository and is designed to connect with [hkphysics/ai-backend](https://github.com/hkphysics/ai-backend), which provides the backend services it pairs with.
 
@@ -11,13 +11,13 @@ This stack lives in the [hkphysics/ai-server](https://github.com/hkphysics/ai-se
 │                        Traefik (HTTPS)                          │
 │              Ports 80/443  •  Let's Encrypt ACME               │
 └─────────────────────────────────────────────────────────────────┘
-  │                    │                    │                    │
-  ▼                    ▼                    ▼                    ▼
-┌────────────┐    ┌───────────┐       ┌───────────┐        ┌──────────┐
-│ OpenWebUI  │    │ JupyterHub│       │ OpenClaw  │        │ Hermes   │
-│   :3000    │    │  :3002    │       │  :18789   │        │  :8642   │
-└─────┬──────┘    └─────┬─────┘       └─────┬─────┘        └────┬─────┘
-      │                 │                   │                   │
+      │                 │                  │
+      ▼                 ▼                  ▼
+┌────────────┐    ┌───────────┐       ┌──────────┐
+│ OpenWebUI  │    │ JupyterHub│       │ Hermes   │
+│   :3000    │    │  :3002    │       │  :8642   │
+└─────┬──────┘    └─────┬─────┘       └────┬─────┘
+      │                 │                  │
       └─────────────────┼───────────────────┼───────────────────┘
                         ▼                   ▼
                ┌─────────────────┐  ┌──────────────┐
@@ -42,7 +42,6 @@ This stack lives in the [hkphysics/ai-server](https://github.com/hkphysics/ai-se
 | **Traefik** | 80/443 | Reverse proxy with automatic HTTPS via Let's Encrypt |
 | **OpenWebUI** | 3000 | Primary web UI for AI chat, RAG, and agent interaction |
 | **JupyterHub** | 3002 | Multi-user JupyterLab with OAuth authentication |
-| **OpenClaw** | 18789 | Agent framework with browser, tools, and MCP support |
 | **Hermes Agent** | 8642 | Lightweight agent gateway with tool calling |
 | **OpenPiBot** | — | Local agent bridge for terminal/IDE integration (internal) |
 | **Open Terminal** | — | Browser-based terminal attached to containers (internal) |
@@ -67,11 +66,9 @@ Required variables:
 - `INTERNAL_API_KEY` — Shared secret for inter-service auth
 - `OAUTH_CLIENT_ID` / `OAUTH_CLIENT_SECRET` — GitHub OAuth for JupyterHub
 - `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — GitHub OAuth for OpenWebUI
-- `CLAWHUB_API_KEY` — For OpenClaw plugin installation
 - `OPENID_PROVIDER_URL` — OIDC provider (e.g., GitHub Actions)
 
 Optional variables (see `env.example` for full list):
-- `OPENCLAW_TAG` — OpenClaw image tag (default: `slim`)
 - `SEARXNG_VERSION` — SearXNG image tag
 - `WEBUI_DOCKER_TAG` — OpenWebUI image tag
 - `LLAMA_HOST` / `LLAMA_PORT` — SSH endpoint and remote Llama port (`llama_cpp/*`)
@@ -88,13 +85,13 @@ make up
 docker compose up -d
 ```
 
-This starts: Traefik, OpenWebUI, JupyterHub, LiteLLM, SearXNG, Valkey, OpenClaw, Hermes Agent, OpenPiBot, Open Terminal, and the SSH tunnel.
+This starts: Traefik, OpenWebUI, JupyterHub, LiteLLM, SearXNG, Valkey, Hermes Agent, OpenPiBot, Open Terminal, and the SSH tunnel.
 
 ### 3. Optional Services
 
 Only Traefik is gated by a Docker Compose profile; it is enabled by default
 via `COMPOSE_PROFILES=traefik` in `.env`. To let another proxy own 80/443,
-set `COMPOSE_PROFILES=` instead. Every other service (JupyterHub, OpenClaw,
+set `COMPOSE_PROFILES=` instead. Every other service (JupyterHub,
 OpenPiBot, Open Terminal, SSH tunnel) starts with the core stack.
 
 Target individual services with the wildcard make targets (`make <verb>.<service>`):
@@ -102,7 +99,7 @@ Target individual services with the wildcard make targets (`make <verb>.<service
 ```bash
 make up.traefik        # Start Traefik
 make up.jupyter        # Start JupyterHub
-make up.openclaw       # Start OpenClaw
+make up.hermes-agent   # Start Hermes Agent
 make up.openpibot      # Start OpenPiBot
 make up.open-terminal  # Start Open Terminal
 ```
@@ -126,10 +123,10 @@ make build           # Build images (follow with `make up`)
 make build.nocache   # Build with no cache
 
 # Per-service (wildcard = compose service name)
-make up.openclaw     # Start OpenClaw
-make logs.openclaw   # Follow OpenClaw logs
-make exec.openclaw   # Shell into OpenClaw
-make build.openclaw  # Rebuild OpenClaw
+make up.hermes-agent     # Start Hermes Agent
+make logs.hermes-agent   # Follow Hermes Agent logs
+make exec.hermes-agent   # Shell into Hermes Agent
+make build.hermes-agent  # Rebuild Hermes Agent
 
 # Maintenance
 make config          # Show resolved compose config
@@ -139,7 +136,7 @@ make prune           # Prune Docker system
 make prune.build     # Prune build cache
 ```
 
-Service names: `traefik`, `jupyter`, `openwebui`, `openclaw`, `hermes-agent`,
+Service names: `traefik`, `jupyter`, `openwebui`, `hermes-agent`,
 `searxng-core`, `searxng-valkey`, `litellm`, `ssh-tunnel`, `openpibot`,
 `open-terminal`. The Makefile has no volume targets; remove volumes with
 `docker compose down -v` when needed.
@@ -171,7 +168,6 @@ Includes MCP server extension exposing:
 ### LiteLLM
 
 Model gateway with configured models in `config/litellm_config.yml`:
-- **openclaw** → OpenClaw gateway
 - **hermes-agent** → Hermes Agent gateway
 - **openrouter/free** — OpenRouter free tier
 - **openrouter/auto** — OpenRouter auto router
@@ -179,21 +175,6 @@ Model gateway with configured models in `config/litellm_config.yml`:
 - **llama_cpp/** — Remote Llama via SSH tunnel (local :11434)
 - **magnitude/** — Remote Magnitude via SSH tunnel (local :10100)
 - **poe/claude-sonnet-5**, **poe/grok-4.5** — Poe models
-
-### OpenClaw
-
-Pre-configured with:
-- Ollama provider pointing to local tunnel (`host.docker.internal:11434`)
-- OpenRouter provider
-- Browser automation (Chromium headless)
-- SearXNG web search plugin
-- Extensive skill modules (Google Maps, Baidu, Zotero, scientific tools, etc.)
-
-Initialize config:
-```bash
-make up.openclaw
-docker compose run -ti --rm --remove-orphans openclaw openclaw configure
-```
 
 ### SearXNG
 
@@ -212,7 +193,6 @@ Persistent data stored in Docker volumes:
 - `hermes-agent-data` — Hermes Agent data
 - `core-data` — SearXNG cache
 - `valkey-data` — Valkey/Redis data
-- `openclaw-data` — OpenClaw workspace and config
 - `jupyter-data` — JupyterHub user home directories
 - `openpibot-data` — OpenPiBot data
 - `open-terminal-data` — Open Terminal user data
@@ -236,21 +216,11 @@ Requires SSH key authentication to the remote host (keys mounted from `~/.ssh`).
 
 ```bash
 # Rebuild specific service
-docker compose build openclaw
 docker compose build hermes-agent
 docker compose build jupyter
 
 # Rebuild all with no cache
 make build.nocache
-```
-
-### Adding OpenClaw Skills
-
-Edit `scripts/install-openclaw.sh` to add modules to the `modules` array or `gh_modules` list, then rebuild:
-
-```bash
-docker compose build openclaw
-docker compose up -d openclaw
 ```
 
 ### Updating OpenWebUI
@@ -274,10 +244,6 @@ Then `make pull && make up`.
 - Verify `OAUTH_CALLBACK_URL` matches GitHub OAuth app settings
 - Check `OAUTH_CLIENT_ID` / `OAUTH_CLIENT_SECRET`
 
-### OpenClaw build fails
-- Check `CLAWHUB_API_KEY` is valid
-- Build logs: `docker compose logs openclaw`
-
 ### SSH tunnel not connecting
 - Verify SSH keys in `~/.ssh` have access to `${LLAMA_HOST}` (or `SSH_TUNNEL_HOST`)
 - Check `LLAMA_HOST`, `LLAMA_PORT`, `MAGNITUDE_PORT` in `.env`
@@ -288,7 +254,6 @@ Then `make pull && make up`.
 make logs              # All services
 make logs.traefik      # Traefik only
 make logs.jupyter      # JupyterHub only
-make logs.openclaw     # OpenClaw only
 ```
 
 ## File Structure
@@ -302,12 +267,10 @@ make logs.openclaw     # OpenClaw only
 ├── docker/
 │   ├── Dockerfile.jupyter      # JupyterHub image
 │   ├── Dockerfile.hermes       # Hermes Agent image
-│   ├── Dockerfile.openclaw     # OpenClaw image
 │   └── Dockerfile.ssh-tunnel   # Multi-port SSH tunnel image
 ├── scripts/
 │   ├── install-common.sh    # Shared install functions
 │   ├── install-hermes.sh    # Hermes post-install
-│   ├── install-openclaw.sh  # OpenClaw post-install
 │   ├── jupyterhub-add-user  # Add a JupyterHub user
 │   ├── nodesource.sh        # Node.js setup
 │   └── ssh-tunnel.sh        # Tunnel entrypoint (autossh + FORWARDS)

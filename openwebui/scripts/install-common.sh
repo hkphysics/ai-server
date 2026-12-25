@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Common configuration for openclaw and hermes
+# Common configuration for hermes
 # Contains common functions and installation logic
 
 install_module() {

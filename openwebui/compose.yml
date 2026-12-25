@@ -66,8 +66,6 @@ services:
       LITELLM_BASE_URL: ${LITELLM_BASE_URL:-http://litellm:4000/}
       HERMES_AGENT_BASE_URL: ${HERMES_AGENT_BASE_URL:-http://hermes-agent:8642/v1}
       HERMES_AGENT_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
-      OPENCLAW_BASE_URL: ${OPENCLAW_BASE_URL:-http://openclaw:18789/v1}
-      OPENCLAW_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPENPIBOT_BASE_URL: ${OPENPIBOT_BASE_URL:-http://openpibot:11435/v1}
       OPENPIBOT_API_KEY: ${INTERNAL_API_KEY-your-secure-key-fob!}
       OPENID_PROVIDER_URL: ${OPENID_PROVIDER_URL}
@@ -141,32 +139,6 @@ services:
       SEARXNG_URL: http://searxng-core:8080
     command: ["gateway"]
 
-  openclaw:
-    <<: [*default-restart, *host-gateway]
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.openclaw
-      pull: true
-      secrets:
-        - clawhub_api_key
-      args:
-        - OPENCLAW_TAG=${OPENCLAW_TAG-slim}
-    environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
-      GOOGLE_MAPS_LANG: ${GOOGLE_MAPS_LANG}
-      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY}
-      BAIDU_API_KEY: ${BAIDU_API_KEY}
-      CLAWHUB_API_KEY: ${CLAWHUB_API_KEY}
-      ZHIPU_API_KEY: ${ZHIPU_API_KEY}
-      OPENCLAW_NO_RESPAWN: 1
-      NODE_COMPILE_CACHE: /var/tmp/openclaw-compile-cache
-      SEARXNG_BASE_URL: http://searxng-core:8080
-    volumes:
-      - openclaw-data:/home/node
-    ports:
-      - 18789:18789
-
   searxng-core:
     <<: [*default-restart]
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
@@ -228,13 +200,6 @@ volumes:
   hermes-agent-data:
   core-data:
   valkey-data:
-  openclaw-data:
   jupyter-data:
   openpibot-data:
   open-terminal-data:
-
-secrets:
-  clawhub_api_key:
-    environment: "CLAWHUB_API_KEY"
-  internal_api_key:
-    environment: "INTERNAL_API_KEY"

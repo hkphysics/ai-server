@@ -221,7 +221,7 @@ This design ensures that:
 
 ---
 
-## 9. Config Changes for Hermes-Agent, OpenClaw, and OpenPiBot
+## 9. Config Changes for Hermes-Agent and OpenPiBot
 
 ### Hermes-Agent
 
@@ -271,70 +271,6 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY . .
 CMD ["python", "-m", "hermes_agent.main"]
-```
-
-### OpenClaw
-
-OpenClaw is the container orchestration layer that manages Jupyter server lifecycle, kernel execution, and sandbox isolation for MCP tool calls.
-
-**Config changes needed:**
-
-1. **Docker Compose service** for OpenClaw:
-```yaml
-openclaw:
-  build: ./openclaw
-  container_name: openclaw
-  environment:
-    - JUPYTERHUB_URL=http://jupyterhub:8000
-    - MCP_PROXY_URL=http://agentgateway:8080/mcp
-    - DOCKER_SOCKET=/var/run/docker.sock
-    - KERNEL_POOL_SIZE=10
-  volumes:
-    - /var/run/docker.sock:/var/run/docker.sock
-  depends_on:
-    - jupyterhub
-    - agentgateway
-```
-
-2. **MCP tool execution config** - OpenClaw must forward kernel execution requests through Agent Gateway:
-```yaml
-# openclaw/config.yaml
-openclaw:
-  mcp:
-    proxy_url: "http://agentgateway:8080/mcp"
-    timeout_seconds: 60
-    kernel_pools:
-      python3:
-        image: "jupyter/minimal-notebook:latest"
-        max_kernels: 10
-      julia:
-        image: "jupyter/julia-notebook:latest"
-        max_kernels: 5
-  sandbox:
-    network_mode: "bridge"
-    memory_limit: "2g"
-    cpu_limit: 2.0
-```
-
-3. **Python client** for MCP tool calls:
-```python
-# openclaw/mcp_executor.py
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-class MCPToolExecutor:
-    def __init__(self, proxy_url: str, user_id: str):
-        self.proxy_url = proxy_url
-        self.user_id = user_id
-    
-    async def execute_tool(self, tool_name: str, arguments: dict):
-        headers = {"X-OpenWebUI-User-ID": self.user_id}
-        async with streamablehttp_client(self.proxy_url, headers=headers) as (read, write, _):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                result = await session.call_tool(tool_name, arguments)
-                return result
 ```
 
 ### OpenPiBot
@@ -480,4 +416,4 @@ Use inside your **custom agent code** if you want to aggregate tools locally bef
 | stdio → HTTP conversion for legacy MCP servers | sparfenyuk/mcp-proxy (sidecar) |
 | Custom agent needs local tool aggregation | FastMCP Proxy (library) |
 
-**Final verdict:** Deploy **Agent Gateway** as the central MCP proxy. Configure it with per-client virtualization keyed on `X-OpenWebUI-User-ID`. Run `jupyter-server-mcp` inside each JupyterHub single-user server. Hermes-Agent, OpenClaw, and OpenPiBot all forward the user identity header so Agent Gateway routes to the correct backend.
+**Final verdict:** Deploy **Agent Gateway** as the central MCP proxy. Configure it with per-client virtualization keyed on `X-OpenWebUI-User-ID`. Run `jupyter-server-mcp` inside each JupyterHub single-user server. Hermes-Agent and OpenPiBot all forward the user identity header so Agent Gateway routes to the correct backend.

@@ -35,7 +35,7 @@ build:
 build.nocache:
 	docker compose build --no-cache
 
-# --- Per-service (wildcard = service name, e.g. make up.openclaw) ---
+# --- Per-service (wildcard = service name, e.g. make up.jupyter) ---
 up.%:
 	docker compose up -d $*
 

@@ -1,9 +1,4 @@
 model_list:
-  - model_name: "openclaw"
-    litellm_params:
-      model: "openai/openclaw"
-      api_base: "http://openclaw:18789/v1"
-      api_key: "os.environ/INTERNAL_API_KEY"
   - model_name: "hermes-agent"
     litellm_params:
       model: "openai/hermes-agent"
