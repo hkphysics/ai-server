@@ -6,7 +6,7 @@ USER root
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 
-COPY scripts/nodesource.sh config/requirements.txt .
+COPY scripts/nodesource.sh config/requirements.txt ./
 
 RUN --mount=type=tmpfs,destination=/tmp \
     --mount=type=tmpfs,destination=/var/tmp \
@@ -23,7 +23,7 @@ RUN --mount=type=tmpfs,destination=/tmp \
         sudo \
         git \
         texlive \
-	texlive-latex-base \
+        texlive-latex-base \
         texlive-science \
         biber \
         less \
@@ -33,16 +33,21 @@ RUN --mount=type=tmpfs,destination=/tmp \
     rm -rf /usr/lib/python3.*/EXTERNALLY-MANAGED && \
     find /usr/share/doc /usr/share/man -type f -delete
 
+# pnpm leaves unlinked blobs in the store after global installs; drop them.
+# store/v11/links/ is kept: pnpm v11 global installs symlink packages from there.
 RUN npm install -g pnpm@latest && \
     pnpm config set global-bin-dir /usr/bin && \
-    pnpm install -g configurable-http-proxy@^4.2.0 opencode-ai \
+    pnpm install -g configurable-http-proxy@^4.2.0 \
         bash-language-server dockerfile-language-server-nodejs pyright \
         sql-language-server typescript-language-server unified-language-server \
         yaml-language-server bun pi-acp \
         @earendil-works/pi-coding-agent && \
     rm -rf /root/.cache && \
-    pnpm store prune && chmod go+rX /root
-#    pnpm config set allow-scripts=bun,opencode-ai,sqlite3 --location=global
+    pnpm store prune && \
+    find /root/.local/share/pnpm/store -type f -links 1 -not -path "*/store/v11/links/*" -delete && \
+    find /root/.local/share/pnpm/store/v11/files -depth -type d -empty -delete && \
+    chmod go+rX /root
+#    pnpm config set allow-scripts=bun,sqlite3 --location=global
 
 RUN pip install --no-cache --upgrade pip uv && \
     uv pip install --no-cache --system --prerelease=allow jupyterhub -r requirements.txt && \
